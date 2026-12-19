@@ -1,0 +1,87 @@
+# ============================================================
+# GitHub 上传排除规则模板
+# 用法：复制到项目根目录（改名 .gitignore），git add 前先确认生效
+# 原则：只提交源码 + 技术文档；二进制、发布包、内部状态、凭据一律排除
+# ============================================================
+
+# --- 内部状态 / 可能含凭据（最高优先级，绝不能上传）---
+.workbuddy/
+.pil/
+config/
+.env
+.env.*
+*.env
+*.pem
+id_rsa
+id_ed25519
+*_credentials*
+secret*
+
+# --- 运行产生的数据 ---
+logs/
+export/
+*.log
+*.db
+*.sqlite
+
+# --- 二进制 / 发布包 / 截图 ---
+*.zip
+*.7z
+*.rar
+*.exe
+*.msi
+*.dll
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.ico
+*.pdf
+
+# --- 版本中间产物：按 _vNNNN 分组只留最大版本，中间版本别推 ---
+# 例：script_v1.py / script_v2.py 只保留 v2，v1 加进这里
+# *_v1.py
+# *_v2.py
+
+# --- 构建 / 缓存 ---
+*-Release*/
+dist/
+build/
+__pycache__/
+*.py[cod]
+node_modules/
+.vscode/
+.idea/
+
+# --- 系统垃圾 ---
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ============================================================
+# 注意：上面的规则只对"尚未 add"的文件生效。
+# 已经 git add 过的文件不会被忽略。检查方法：
+#   git status --ignored
+# 若要撤销已 add 的文件：
+#   git rm --cached <文件>
+# 更严格做法：用白名单逐个 git add，不依赖 .gitignore。
+# ============================================================
+
+# --- 本项目额外排除 ---
+*.exe
+*.zip
+*.ico
+assets/icon.ico
+logs/
+export/
+__selftest_*
+monitor.stop
+config/monitor.*
+
+# --- 例外：源码仓库需要保留的初始配置与资源（已脱敏/运行必需）---
+!config/
+!config/config.json
+!config/holidays.json
+!assets/
+!assets/logo.png
