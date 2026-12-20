@@ -1,6 +1,6 @@
 # ProcessMonitor
 
-Windows 进程看门狗（当前源码版本 **V1.0.81.14**）。按配置监控多组目标程序，异常消失时自动拉起，支持崩溃预警、内存阈值、定时重启、每日报告、计划启停与配置热重载。
+Windows 进程看门狗（当前源码版本 **V1.0.81.19**）。按配置监控多组目标程序，异常消失时自动拉起，支持崩溃预警、内存阈值、定时重启、每日报告、计划启停与配置热重载。
 
 纯 PowerShell 5.1 实现，用 [ps2exe](https://www.powershellgallery.com/packages/ps2exe) 编译为单文件 EXE，**零第三方运行时依赖**。
 
@@ -9,11 +9,12 @@ Windows 进程看门狗（当前源码版本 **V1.0.81.14**）。按配置监控
 - **多组监控**：每组独立配置目标路径、参数、工作目录、轮询间隔、进程名匹配、隐藏启动；先检测后启动，天然避免重复拉起。
 - **脚本类目标**：按进程命令行匹配，可监控 `.bat`/`.cmd`（运行在 cmd.exe 宿主中）。
 - **崩溃预警**：目标在本次会话被观测运行后消失才计为"真实重启"；首次启动不计。告警基于**10 分钟时间窗内次数 ≥ 阈值**，偶发抖动不打扰。SMTP 支持 25/587（STARTTLS）与 465（隐式 SSL）。
-- **会话级计数**：计数随监控进程会话——PM 重启即清零；GUI「重启(窗口)」按钮通过一次性豁免标记保留计数。
+- **会话级计数**：计数随监控进程会话——PM 重启即清零；GUI「重启(窗口)」按钮通过一次性豁免标记保留计数。配置表计数每 3 秒自动刷新（按 state 文件 mtime 节流，只更新计数列）。
 - **内存监控**：按组设内存上限，超限可重启/终止/仅邮件，连续超限 N 次才动作。
 - **定时重启 / 计划启停**：单点定时全停全起（强制/仅看门狗实例两种模式）、每周固定时间停止/启动监控自身；带每日幂等，维护窗口内不误判崩溃。
 - **每日监控报告**：按星期与时间发汇总邮件，可附 CSV，可"仅异常时发"。
-- **GUI 配置工具**：表格化管理监控组、设置窗口、监视器窗口（实时 PID/内存/状态）、导入导出配置、未保存关窗提醒、右键单任务重启/停用、计数自动刷新。
+- **GUI 配置工具**：WinForms 表格化管理监控组；顶部 4 张运行概览卡（启用/总数、今日重启、运行中、状态）；主表高频列进首屏（路径/间隔/重启次数相邻），支持窗口拉伸自适应（Anchor）；监视器窗口（实时 PID/内存/状态）；导入导出配置、未保存关窗提醒、右键单任务重启/停用。
+- **窗口布局记忆**：主窗口尺寸/位置/最大化状态跨重启保持，存于 `config.json` 顶层 `MainWindow`；位置越屏（拔副屏/改分辨率）时保留尺寸但居中。
 - **安全**：配置导出自动脱敏（清空明文密码）；配置热重载（改 config.json 立即生效，无需重启 EXE）。
 
 ## 文件清单
@@ -21,7 +22,7 @@ Windows 进程看门狗（当前源码版本 **V1.0.81.14**）。按配置监控
 | 文件 | 作用 |
 |---|---|
 | `ProcessMonitor.ps1` | 监控主程序（约 3850 行，75 个函数） |
-| `MonitorConfigUI.ps1` | WinForms 配置工具（约 4760 行，77 个函数） |
+| `MonitorConfigUI.ps1` | WinForms 配置工具（约 4990 行，81 个函数） |
 | `ShowMemoryPopup.ps1` | 内存超限弹窗辅助脚本 |
 | `run-hidden.vbs` | 无窗口启动监控主程序 |
 | `build.ps1` | ps2exe 编译两个 EXE（版本取自 `MonitorConfigUI.ps1`） |
@@ -72,7 +73,7 @@ powershell -ExecutionPolicy Bypass -File publish.ps1
 
 ## 配置
 
-`config/config.json` 顶层字段：`AppTitle`、`Email`、`ServerName`、`ScheduledRestart`、`MemoryMonitor`、`DailyReport`、`ScheduledOnOff`、`Groups`、`AutoStartWindow`、`StopOwnedOnExit`、`ManualRestartNotify` 等。
+`config/config.json` 顶层字段：`AppTitle`、`Email`、`ServerName`、`ScheduledRestart`、`MemoryMonitor`、`DailyReport`、`ScheduledOnOff`、`Groups`、`AutoStartWindow`、`StopOwnedOnExit`、`ManualRestartNotify`、`MainWindow`（窗口几何，由 GUI 自动维护）等。
 
 每个 `Groups[]` 项的主要字段：
 
@@ -81,10 +82,10 @@ powershell -ExecutionPolicy Bypass -File publish.ps1
 | `ToolTitle` / `Enabled` | 组名 / 是否启用 |
 | `TargetExePath` / `Arguments` / `WorkingDirectory` | 目标程序与启动参数 |
 | `PollIntervalSeconds` | 轮询间隔（秒） |
-| `ProcessNameMatch` | 进程名匹配（脚本类目标按命令行匹配） |
-| `RunHidden` | 是否隐藏启动 |
+| `ProcessNameMatch` | 进程名匹配（留空取 exe 文件名；exe 名与进程名不一致时填写） |
+| `RunHidden` | 是否无窗口启动目标程序 |
 | `AlertOnRestart` / `RestartAlertThreshold` | 重启预警开关 / 10 分钟窗内次数阈值 |
-| `AutoStart` | 是否自动拉起 |
+| `AutoStart` | 是否自动拉起（关=仅监控，不自动重启） |
 | `MemoryLimitMB` / `MemoryAction` | 内存上限(MB) / 超限动作 |
 | `ScheduledRestartEnabled` | 该组是否参与定时重启 |
 | `AlertOnDisappear` / `ShowDisappearPopup` | 仅监控组的消失预警 |
@@ -95,10 +96,11 @@ powershell -ExecutionPolicy Bypass -File publish.ps1
 
 ```
 程序目录/
-├─ config/config.json          主配置
+├─ config/config.json          主配置（含 MainWindow 窗口几何）
 ├─ config/monitor.state.json   各组重启计数
 ├─ config/monitor.schedule.json 定时重启最后触发日期（每日幂等）
 ├─ config/monitor.launched.json 看门狗拉起的 PID 集合（保留手动实例）
+├─ config/monitor.restart-exempt.json 重启豁免标记（一次性消费）
 ├─ logs/YYYY-MM-DD.log         运行日志
 └─ export/                     配置导出目录
 ```
@@ -108,6 +110,21 @@ powershell -ExecutionPolicy Bypass -File publish.ps1
 - 本仓库**不含**密码、PAT、私钥；配置导出函数会自动脱敏。
 - 源码中出现的 `secret` / `secret123` 等仅为 SelfTest 固定样本，不是真实凭据。
 - 旧 PAT 与登录密码曾暴露，建议吊销旧 PAT、改密码、开启两步验证。
+
+## 版本演进（近期）
+
+| 版本 | 主题 |
+|---|---|
+| V1.0.81.19 | 主表列顺序调整（程序路径 → 间隔 → 重启次数相邻） |
+| V1.0.81.18 | 修复窗口几何持久化（RestoreBounds 过时值 bug） |
+| V1.0.81.17 | 主窗口尺寸/位置持久化 |
+| V1.0.81.16 | 窗口自适应 Anchor（表格/按钮/状态栏随拉伸） |
+| V1.0.81.15 | 界面专业化第一批（概览卡/列重排/按钮分色/字体） |
+| V1.0.81.14 | 停用日志降噪 + 重启豁免快照 + 配置表计数刷新 |
+| V1.0.81.13 | 告警与计数解耦（10 分钟时间窗） |
+| V1.0.81.12 | 会话级重启计数 + 一次性豁免标记 |
+
+每版发布说明见关联仓库 `84866/2026-12-11-14-25-28`。
 
 ## 关联仓库
 

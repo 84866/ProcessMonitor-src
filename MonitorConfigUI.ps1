@@ -37,7 +37,7 @@ if (-not $SelfTest) {
     }
 }
 
-$ScriptVersion = "1.0.81.14"
+$ScriptVersion = "1.0.81.19"
 
 # ----------------------------- 基准目录 -----------------------------
 function Get-BaseDir {
@@ -103,11 +103,11 @@ function Format-DeleteConfirmNames {
     return ((($clean | Select-Object -First $MaxShow) -join '、') + " 等 $n 个")
 }
 
-# V1.0.81.14 未保存关窗提醒：把一组配置规范化为稳定指纹字符串（纯函数，供 -SelfTest 断言）。
+# V1.0.81.19 未保存关窗提醒：把一组配置规范化为稳定指纹字符串（纯函数，供 -SelfTest 断言）。
 # 覆盖所有会写入配置的组级字段，类型统一为字符串，避免 [bool]"/"int" 差异造成假阳性。
-# V1.0.81.14 未保存关窗提醒补全局字段：把全局配置规范化为稳定指纹（纯函数，供 -SelfTest 断言）。
+# V1.0.81.19 未保存关窗提醒补全局字段：把全局配置规范化为稳定指纹（纯函数，供 -SelfTest 断言）。
 # 覆盖会写进 config.json 的所有全局块；按固定 key 顺序取值、统一 [string]，避免 hashtable 顺序抖动造成假阳性。
-# V1.0.81.14 导出脱敏：返回一份清空敏感值的邮件配置副本（不修改原对象）。纯函数供 -SelfTest 断言。
+# V1.0.81.19 导出脱敏：返回一份清空敏感值的邮件配置副本（不修改原对象）。纯函数供 -SelfTest 断言。
 function Get-RedactedEmailConfig {
     param($EmailConfig)
     $secretKeys = @('Password','UserName','From','To')
@@ -122,7 +122,7 @@ function Get-RedactedEmailConfig {
     return $out
 }
 
-# V1.0.81.14 导入合并：导入文件里的密码为空时保留本地已有密码（脱敏导出再导入不丢凭据）。纯函数供 -SelfTest 断言。
+# V1.0.81.19 导入合并：导入文件里的密码为空时保留本地已有密码（脱敏导出再导入不丢凭据）。纯函数供 -SelfTest 断言。
 function Merge-ImportedPassword {
     param([string]$ImportedPassword, [string]$LocalPassword)
     if ([string]::IsNullOrEmpty($ImportedPassword) -and -not [string]::IsNullOrEmpty($LocalPassword)) { return $LocalPassword }
@@ -219,14 +219,14 @@ function Get-ConfigFingerprint {
     return ($rows -join '||')
 }
 
-# V1.0.81.14 未保存关窗提醒：比较当前指纹与已保存基准；无基准（首次载入）时不打扰。
+# V1.0.81.19 未保存关窗提醒：比较当前指纹与已保存基准；无基准（首次载入）时不打扰。
 function Test-ConfigUnsaved {
     param([string]$CurrentFp, $SavedFp)
     if ($null -eq $SavedFp -or [string]::IsNullOrEmpty([string]$SavedFp)) { return $false }
     return (-not [string]::Equals($CurrentFp, [string]$SavedFp, [System.StringComparison]::Ordinal))
 }
 
-# V1.0.81.14 未保存关窗提醒：生成确认文案（纯函数，便于 -SelfTest 断言）。
+# V1.0.81.19 未保存关窗提醒：生成确认文案（纯函数，便于 -SelfTest 断言）。
 function Get-UnsavedClosePrompt {
     param([int]$GroupCount = 0)
     $s = "检测到 $GroupCount 个监控组的配置已修改但尚未保存到 config/config.json。`n`n现在退出会丢失这些改动（新增/删除/编辑的组与设置都不会写入配置文件）。`n`n是否仍要退出？"
@@ -265,7 +265,7 @@ if ((Test-Path $legacyLog) -and -not (Test-Path $todayLog)) {
 
 $ConfigFile = Join-Path $ConfigDir "config.json"
 
-# V1.0.81.14 单任务操作：确认文案（纯函数，供 -SelfTest 断言，避免只能靠肉眼看弹窗）。
+# V1.0.81.19 单任务操作：确认文案（纯函数，供 -SelfTest 断言，避免只能靠肉眼看弹窗）。
 function Get-SingleTaskPrompt {
     param([ValidateSet('Restart','Disable')][string]$Action, [string]$GroupName, [int]$Count = 1)
     $label = if ($Count -gt 1) { "选中的 $Count 个任务" } else { "「$GroupName」" }
@@ -275,7 +275,7 @@ function Get-SingleTaskPrompt {
     return "将停用 $label：`n1) 关闭该任务的当前进程`n2) 该组不再被监控、不再自动重启`n`n停用会写入配置文件并立即生效；可随时重新勾选启用。`n`n是否继续？"
 }
 
-# V1.0.81.14 单任务操作：从「该组匹配到的进程」中挑出真正属于看门狗已拉起的 PID（纯函数）。
+# V1.0.81.19 单任务操作：从「该组匹配到的进程」中挑出真正属于看门狗已拉起的 PID（纯函数）。
 # 语义与 PM 的 Select-LaunchedProcesses 一致：仅 AutoStart=true 的组可关；手动实例保留。
 function Select-GroupStopPids {
     param($Group, [int[]]$LaunchedPids, $MatchedProcesses)
@@ -292,15 +292,15 @@ function Select-GroupStopPids {
     return @($result.ToArray())
 }
 
-# V1.0.81.14 单任务操作：写 launched.json（把新拉起的 PID 记到该组键下，供后续停止/重启复用）。
+# V1.0.81.19 单任务操作：写 launched.json（把新拉起的 PID 记到该组键下，供后续停止/重启复用）。
 # 与主程序 Save-LaunchedMap/Add-LaunchedPid 同格式：UTF-8 BOM + ConvertTo-Json -Depth 3。
-# V1.0.81.14：保存设置时是否提示"465 不支持 CSV 附件"（纯函数，供 -SelfTest 断言）。
+# V1.0.81.19：保存设置时是否提示"465 不支持 CSV 附件"（纯函数，供 -SelfTest 断言）。
 function Test-Need465AttachHint {
     param([int]$Port, [bool]$AttachCsv)
     return (($Port -eq 465) -and $AttachCsv)
 }
 
-# V1.0.81.14 并发加固：与 PM 同名同语义的 launched.json 独占锁（基于程序目录哈希）。
+# V1.0.81.19 并发加固：与 PM 同名同语义的 launched.json 独占锁（基于程序目录哈希）。
 function Get-LaunchedLockName {
     $h = [System.IO.Path]::GetFullPath($BaseDir).ToLowerInvariant().GetHashCode()
     return ("Global\ProcessMonitor_Launched_" + [math]::Abs($h))
@@ -367,7 +367,7 @@ function Add-LaunchedPidForGroup {
     }
 }
 
-# V1.0.81.14 重启抑制标志（与 PM 同格式同语义）：组键 -> 过期 Unix 秒，30 秒自动过期。
+# V1.0.81.19 重启抑制标志（与 PM 同格式同语义）：组键 -> 过期 Unix 秒，30 秒自动过期。
 function Set-GroupRestartSuppress {
     param([string[]]$Keys, [int]$TtlSeconds = 30)
     if (-not $Keys -or $Keys.Count -eq 0) { return }
@@ -403,7 +403,7 @@ function Clear-GroupRestartSuppress {
     } catch { }
 }
 
-# V1.0.81.14 单任务操作：按组拉起目标（复刻主程序 Start-Target 的关键参数）。
+# V1.0.81.19 单任务操作：按组拉起目标（复刻主程序 Start-Target 的关键参数）。
 function Start-GroupTarget {
     param($Group)
     $sp = @{ FilePath = [string]$Group.TargetExePath; PassThru = $true; ErrorAction = "Stop" }
@@ -607,13 +607,79 @@ function Set-StopOwnedPref {
 
 Load-StopOwnedPref   # GUI 启动时从 config.json 载入偏好
 
+# V1.0.81.19 窗口几何持久化：纯函数（不依赖 GUI，供 -SelfTest 断言）
+# 存 config.json 顶层 MainWindow 键 {X,Y,Width,Height,WindowState}，不动 Groups/其它偏好
+function Get-MainWindowGeometryData {
+    param([int]$X, [int]$Y, [int]$Width, [int]$Height, [string]$WindowState)
+    if ($Width -lt 320)  { $Width = 320 }
+    if ($Height -lt 240) { $Height = 240 }
+    $st = [string]$WindowState
+    if ($st -ne "Maximized" -and $st -ne "Minimized") { $st = "Normal" }
+    $o = @{}
+    $o["X"] = [int]$X; $o["Y"] = [int]$Y
+    $o["Width"] = [int]$Width; $o["Height"] = [int]$Height
+    $o["WindowState"] = $st
+    return $o
+}
+
+# 判定窗口矩形是否与任一屏幕工作区相交（多显示器/拔屏保护）；ScreenRects 为 Rectangle[]，纯函数
+function Test-GeometryOnScreen {
+    param([int]$X, [int]$Y, [int]$Width, [int]$Height, $ScreenRects)
+    if ($null -eq $ScreenRects) { return $false }
+    foreach ($r in @($ScreenRects)) {
+        if ($null -eq $r) { continue }
+        $rx = [int]$r.X; $ry = [int]$r.Y
+        $rw = [int]$r.Width; $rh = [int]$r.Height
+        if (($X -lt ($rx + $rw)) -and (($X + $Width) -gt $rx) -and ($Y -lt ($ry + $rh)) -and (($Y + $Height) -gt $ry)) { return $true }
+    }
+    return $false
+}
+
+function Load-MainWindowGeometry {
+    param([string]$Path)
+    if (-not $Path) { $Path = $ConfigFile }
+    if (-not (Test-Path -LiteralPath $Path)) { return $null }
+    try {
+        $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($null -eq $raw) { return $null }
+        if (-not $raw.PSObject.Properties['MainWindow']) { return $null }
+        $g = $raw.MainWindow
+        return (Get-MainWindowGeometryData -X $g.X -Y $g.Y -Width $g.Width -Height $g.Height -WindowState $g.WindowState)
+    } catch { return $null }
+}
+
+function Save-MainWindowGeometry {
+    param([string]$Path, $Geometry)
+    if (-not $Path) { $Path = $ConfigFile }
+    if ($null -eq $Geometry) { return $false }
+    if ($Geometry.WindowState -eq "Minimized") { return $false }
+    try {
+        if (Test-Path -LiteralPath $Path) {
+            $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($null -eq $raw) { $raw = New-Object PSObject }
+        } else {
+            $raw = New-Object PSObject
+        }
+        $val = [ordered]@{
+            X = [int]$Geometry.X; Y = [int]$Geometry.Y
+            Width = [int]$Geometry.Width; Height = [int]$Geometry.Height
+            WindowState = [string]$Geometry.WindowState
+        }
+        $raw | Add-Member -MemberType NoteProperty -Name "MainWindow" -Value $val -Force
+        $json = $raw | ConvertTo-Json -Depth 6
+        $utf8Bom = New-Object System.Text.UTF8Encoding($true)
+        [System.IO.File]::WriteAllText($Path, $json, $utf8Bom)
+        return $true
+    } catch { return $false }
+}
+
 function Get-GroupKey {
     param($Group, [int]$Index)
     if ($Group.GroupId) { return [string]$Group.GroupId }
     return [string]$Index
 }
 
-# V1.0.81.14 配置表计数自动刷新：从 monitor.state.json 重读各组重启次数，只更新 RestartCount 列。
+# V1.0.81.19 配置表计数自动刷新：从 monitor.state.json 重读各组重启次数，只更新 RestartCount 列。
 # 按行索引作键（与表格填充一致，见 2182 行 Get-GroupKey）；只改 RestartCount、不碰其它单元格，
 # 避免覆盖用户正在编辑的配置。返回是否真正刷新过（供定时器按 mtime 节流）。
 function Update-RestartCountColumn {
@@ -861,7 +927,7 @@ function Save-ConfigGroups {
     }
     # 邮件预警全局配置
     $emailObj = New-Object PSObject
-    # V1.0.81.14：-RedactSecrets 时对密码/账号/收发件人清空，避免导出文件外泄（导出走此开关）。
+    # V1.0.81.19：-RedactSecrets 时对密码/账号/收发件人清空，避免导出文件外泄（导出走此开关）。
     $emailSource = if ($RedactSecrets) { Get-RedactedEmailConfig -EmailConfig $script:EmailConfig } else { $script:EmailConfig }
     foreach ($k in $emailSource.Keys) {
         $emailObj | Add-Member -MemberType NoteProperty -Name $k -Value $emailSource[$k] -Force
@@ -1271,7 +1337,7 @@ function Sync-LaunchCButton {
 # 状态栏每 3 秒刷新只读缓存值本地计算时长，避免高频 WMI 查询拖慢 UI。
 $script:BootTimeCache = $null
 $script:BootTimeCacheAt = [DateTime]::MinValue
-# V1.0.81.14 开机时间时区修复：与 PM 同语义（WMI LastBootUpTime 是 UTC，显式转本地）。
+# V1.0.81.19 开机时间时区修复：与 PM 同语义（WMI LastBootUpTime 是 UTC，显式转本地）。
 function Convert-WmiUtcToLocal {
     param($Value)
     if ($null -eq $Value) { return $null }
@@ -1288,7 +1354,7 @@ function Get-CachedBootTime {
     if ($script:BootTimeCache -and (($now - $script:BootTimeCacheAt).TotalMinutes -lt 5)) { return $script:BootTimeCache }
     try {
         $os = Get-CimInstance -ClassName Win32_OperatingSystem -Property LastBootUpTime -ErrorAction Stop
-        # V1.0.81.14：显式按 UTC 转本地，修复状态栏"已开机"时间点差 8 小时
+        # V1.0.81.19：显式按 UTC 转本地，修复状态栏"已开机"时间点差 8 小时
         if ($os -and $os.LastBootUpTime) { $script:BootTimeCache = Convert-WmiUtcToLocal -Value $os.LastBootUpTime; $script:BootTimeCacheAt = $now }
     } catch { }
     return $script:BootTimeCache
@@ -1308,7 +1374,7 @@ function Update-StatusBar {
     if (-not $script:lblMonitorStatus) { return }
     # 编辑单元格期间跳过 WMI/渲染，避免阻塞输入（后台线程已持续刷新缓存）
     if (-not $SelfTest -and $script:editing) { return }
-    # V1.0.81.14：配置表重启次数自动刷新——state.json 的 mtime 变化时才重读，避免每 3 秒读盘。
+    # V1.0.81.19：配置表重启次数自动刷新——state.json 的 mtime 变化时才重读，避免每 3 秒读盘。
     if (-not $SelfTest -and $dt -and $dt.Rows.Count -gt 0) {
         try {
             $rcStatePath = Join-Path $ConfigDir "monitor.state.json"
@@ -1333,6 +1399,21 @@ function Update-StatusBar {
     $procCount = 0
     $totalMem = 0.0
     $disabledCount = 0
+    $enabledCount = 0
+    # V1.0.81.19：从表格统计启用组数（已有 dt，零枚举），供 KPI 卡使用
+    try { foreach ($row in $dt.Rows) { if ([bool]$row["Enabled"]) { $enabledCount++ } } } catch { }
+    # 今日重启次数：从当日日志统计"已重启目标程序"行数。日志可达数 MB，加 60 秒节流避免每 3 秒全读。
+    $nowTick = [DateTime]::Now
+    if (-not $script:TodayRestartCountAt -or ($nowTick - $script:TodayRestartCountAt).TotalSeconds -ge 60) {
+        $script:TodayRestartCountAt = $nowTick
+        $script:TodayRestartCount = 0
+        try {
+            $todayLog = Join-Path $LogsDir ((Get-Date -Format 'yyyy-MM-dd') + '.log')
+            if (Test-Path -LiteralPath $todayLog) {
+                $script:TodayRestartCount = @(Select-String -LiteralPath $todayLog -Pattern '已重启目标程序' -ErrorAction SilentlyContinue).Count
+            }
+        } catch { $script:TodayRestartCount = 0 }
+    }
     if ($running) {
         # V1.0.49：监控运行中不再自行枚举/Find——聚合 Render-Once 生成的最近快照（$script:lastSnapshot）。
         # 首帧（快照未就绪）显示 0，3 秒内后台采集线程即产出首帧。
@@ -1371,12 +1452,23 @@ function Update-StatusBar {
     }
     $disabledNote = if ($disabledCount -gt 0) { "（已停用 $disabledCount 组）" } else { "" }
     if ($running) {
-        $script:lblMonitorStatus.Text = "监控状态：运行中 $uptime 进程：$procCount 内存：$totalMem MB$disabledNote"
+        # V1.0.81.19：统一术语"运行中/已停止"，去掉第2行重复的"已运行"时长（第1行已有 uptime）
+        $script:lblMonitorStatus.Text = "监控：运行中 $uptime 进程：$procCount 内存：$([math]::Round($totalMem,0)) MB$disabledNote"
         if ($script:picStatus) { $script:picStatus.BackColor = [System.Drawing.Color]::LimeGreen }
     } else {
-        $script:lblMonitorStatus.Text = "监控状态：未运行 进程：$procCount 内存：$totalMem MB$disabledNote"
+        $script:lblMonitorStatus.Text = "监控：已停止 进程：0 内存：0 MB$disabledNote"
         if ($script:picStatus) { $script:picStatus.BackColor = [System.Drawing.Color]::Gray }
     }
+    # V1.0.81.19：填充 4 张 KPI 卡（复用上面已算好的 $procCount/$disabledCount/$running，零新增枚举）
+    try {
+        if ($script:lblkpiGroups)  { $script:lblkpiGroups.Text  = "$($enabledCount)/$($dt.Rows.Count)" }
+        if ($script:lblkpiRestarts) { $script:lblkpiRestarts.Text = [string]$script:TodayRestartCount }
+        if ($script:lblkpiRunning)  { $script:lblkpiRunning.Text  = [string]$procCount }
+        if ($script:lblkpiStatus)   {
+            $script:lblkpiStatus.Text = if ($running) { "正常" } else { "停止" }
+            $script:lblkpiStatus.ForeColor = if ($running) { [System.Drawing.Color]::FromArgb(22,163,74) } else { $script:ThemeDanger }
+        }
+    } catch { }
     # V1.0.70.1：第 2 行——「已开机 + 已运行」并列常显（读缓存，不发 WMI）。
     # 已运行 = 监控引擎本次启动至今；未启动时明确提示「未启动」，避免整段信息缺失。
     if ($script:lblSysUptime) {
@@ -1394,7 +1486,7 @@ function Update-StatusBar {
                 $runText = "已运行：" + (Format-SpanCn -Span $runSpan)
             } catch { $runText = "已运行：—" }
         }
-        $script:lblSysUptime.Text = $bootText + "　　" + $runText
+        $script:lblSysUptime.Text = $bootText
     }
 }
 
@@ -1610,7 +1702,7 @@ function Restart-Monitor {
         [string]$Mode = "Window"
     )
     try {
-        # V1.0.81.14 会话级计数豁免：本函数重启的是 ProcessMonitor 自身（非崩溃/非外部拉起）。
+        # V1.0.81.19 会话级计数豁免：本函数重启的是 ProcessMonitor 自身（非崩溃/非外部拉起）。
         # 写一次性标记（60 秒过期），并把当前累计计数快照一并写入，让新 PM 实例据此恢复。
         # 标记由 PM 启动消费后删除；快照让恢复不依赖 state.json 旧值，更可靠。
         try {
@@ -2083,7 +2175,7 @@ if ($SelfTest) {
         $delNameOk = ($f3 -eq "组A、组B、组C") -and ($f8 -eq "组1、组2、组3、组4、组5 等 8 个")
     } catch { $notes += "del_name_fold_err" }
     if (-not $delNameOk) { $notes += "del_name_fold" }
-    # V1.0.81.14 未保存关窗提醒：指纹稳定性 / 变更可检出 / 首次无基准不打扰 / 文案含组数
+    # V1.0.81.19 未保存关窗提醒：指纹稳定性 / 变更可检出 / 首次无基准不打扰 / 文案含组数
     $unsavedOk = $false
     try {
         $fpA = @(@{ ToolTitle="A"; Enabled=$true; TargetExePath="C:\a.exe"; AlertOnRestart=$false; RestartAlertThreshold=1; AutoStart=$true; MemoryAction="None"; FileWatchPaths=@(@{Path="D:\a.dat";Enabled=$true}) })
@@ -2098,7 +2190,7 @@ if ($SelfTest) {
                      ((Get-UnsavedClosePrompt -GroupCount 3) -match "3 个监控组")
     } catch { $notes += "unsaved_prompt_err" }
     if (-not $unsavedOk) { $notes += "unsaved_prompt" }
-    # V1.0.81.14 单任务操作：确认文案 / 按组过滤 PID（只关已拉起、保留手动、AutoStart=false 不关）
+    # V1.0.81.19 单任务操作：确认文案 / 按组过滤 PID（只关已拉起、保留手动、AutoStart=false 不关）
     $singleTaskOk = $false
     try {
         $gOn  = @{ ToolTitle="G"; AutoStart=$true; TargetExePath="C:\a.exe" }
@@ -2113,7 +2205,7 @@ if ($SelfTest) {
                         ($pp1 -match "重启") -and ($pp2 -match "3 个任务")
     } catch { $notes += "single_task_err" }
     if (-not $singleTaskOk) { $notes += "single_task" }
-    # V1.0.81.14：465 提示判定 + 锁名与 PM 一致
+    # V1.0.81.19：465 提示判定 + 锁名与 PM 一致
     $hintOk = $false
     try {
         $hintOk = ((Test-Need465AttachHint -Port 465 -AttachCsv $true) -eq $true) -and `
@@ -2121,7 +2213,7 @@ if ($SelfTest) {
                   ((Test-Need465AttachHint -Port 465 -AttachCsv $false) -eq $false)
     } catch { $notes += "v1819_hint_err" }
     if (-not $hintOk) { $notes += "v1819_hint" }
-    # V1.0.81.14：导出脱敏 / 导入密码合并 / 全局指纹稳定性
+    # V1.0.81.19：导出脱敏 / 导入密码合并 / 全局指纹稳定性
     $v1810Ok = $false
     try {
         $sec = @{ Enabled=$true; Password="secret123"; UserName="u@x.com"; From="f@x.com"; To="t@x.com"; Port=465; SubjectPrefix="[T]" }
@@ -2139,7 +2231,7 @@ if ($SelfTest) {
         if (-not $tzOk) { $notes += "tz_boot" }
     } catch { $notes += "v1810_err" }
     if (-not $v1810Ok) { $notes += "v1810" }
-    # V1.0.81.14：配置表计数自动刷新——只改 RestartCount 列，不碰其它列
+    # V1.0.81.19：配置表计数自动刷新——只改 RestartCount 列，不碰其它列
     $rcRefreshOk = $false
     try {
         $rcDt = New-Object System.Data.DataTable
@@ -2154,7 +2246,30 @@ if ($SelfTest) {
         Remove-Item $rcStatePath -ErrorAction SilentlyContinue
     } catch { $notes += "rc_refresh_err" }
     if (-not $rcRefreshOk) { $notes += "rc_refresh" }
-    $ok = $v1810Ok -and $hintOk -and $singleTaskOk -and $unsavedOk -and $delNameOk -and $jsonRtOk -and ($loaded.Count -eq 2) -and ($loaded[0].ToolTitle -eq "测试A") -and ([int]$loaded[1].PollIntervalSeconds -eq 20) -and ($appTitleRt -eq "我的测试监控") -and $stateRt -and $stateBak -and $bakClean -and $rt -and $findTest -and $dbNullTest -and $nameOk -and $emailCfg -and $alertFlag -and $thrFlag -and $memFlag -and $autoStartFlag -and $schedRt -and $autoStartCfg -and $stopCleared -and $toggleSafe -and $monitorSafe -and $updateSafe -and $rcRefreshOk
+    # V1.0.81.19 窗口几何持久化断言：规范化/越屏判定/读写往返/不破坏 Groups
+    $geoOk = $false
+    try {
+        $gd = Get-MainWindowGeometryData -X 120 -Y 80 -Width 1425 -Height 684 -WindowState "ZoomedBogus"
+        $gClamp = Get-MainWindowGeometryData -X 5 -Y 5 -Width 10 -Height 10 -WindowState "Normal"
+        $r1 = New-Object System.Drawing.Rectangle(0, 0, 1920, 1080)
+        $r2 = New-Object System.Drawing.Rectangle(1920, 0, 1920, 1080)
+        $onOK = Test-GeometryOnScreen -X 120 -Y 80 -Width 1425 -Height 684 -ScreenRects @($r1, $r2)
+        $offOK = Test-GeometryOnScreen -X 5000 -Y 80 -Width 1425 -Height 684 -ScreenRects @($r1, $r2)
+        $geoPath = Join-Path $env:TEMP ("pm_geo_" + [guid]::NewGuid().ToString("N") + ".json")
+        [System.IO.File]::WriteAllText($geoPath, '{"Groups":[{"ToolTitle":"keepme"}],"AutoStartWindow":true}', (New-Object System.Text.UTF8Encoding($true)))
+        $savedOk = Save-MainWindowGeometry -Path $geoPath -Geometry $gd
+        $loadedGeo = Load-MainWindowGeometry -Path $geoPath
+        $rawAfter = Get-Content -LiteralPath $geoPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $geoOk = ($gd.Width -eq 1425 -and $gd.Height -eq 684 -and $gd.WindowState -eq "Normal") -and `
+                 ($gClamp.Width -eq 320 -and $gClamp.Height -eq 240) -and `
+                 ($onOK -eq $true -and $offOK -eq $false) -and `
+                 ($savedOk -eq $true) -and `
+                 ($loadedGeo.Width -eq 1425 -and $loadedGeo.X -eq 120 -and $loadedGeo.WindowState -eq "Normal") -and `
+                 ($rawAfter.Groups[0].ToolTitle -eq "keepme" -and $rawAfter.AutoStartWindow -eq $true)
+        Remove-Item $geoPath -ErrorAction SilentlyContinue
+    } catch { $notes += "geo_err" }
+    if (-not $geoOk) { $notes += "geo" }
+    $ok = $v1810Ok -and $hintOk -and $singleTaskOk -and $unsavedOk -and $delNameOk -and $jsonRtOk -and ($loaded.Count -eq 2) -and ($loaded[0].ToolTitle -eq "测试A") -and ([int]$loaded[1].PollIntervalSeconds -eq 20) -and ($appTitleRt -eq "我的测试监控") -and $stateRt -and $stateBak -and $bakClean -and $rt -and $findTest -and $dbNullTest -and $nameOk -and $emailCfg -and $alertFlag -and $thrFlag -and $memFlag -and $autoStartFlag -and $schedRt -and $autoStartCfg -and $stopCleared -and $toggleSafe -and $monitorSafe -and $updateSafe -and $rcRefreshOk -and $geoOk
     Remove-Item $tmpCfg -ErrorAction SilentlyContinue
     Remove-Item $tmpState -ErrorAction SilentlyContinue
     $result = if ($ok) { "SELFTEST_OK groups=$($loaded.Count) apptitle=$appTitleRt state=ok io=ok find=ok dbnull=ok exportname=ok emailcfg=ok alertflag=ok thrflag=ok autostartcfg=ok stopcleared=ok toggle=ok monitor=ok update=ok delfold=ok unsaved=ok single=ok hint=ok redact=ok avatar=$avatarStatus" } else { "SELFTEST_FAIL notes=" + ($notes -join ",") }
@@ -2234,9 +2349,9 @@ if ($groups.Count -eq 0) {
         $idx++
     }
 }
-# V1.0.81.14：以当前表格内容初始化"已保存基准指纹"——界面刚打开时表格=磁盘配置，不该提醒
+# V1.0.81.19：以当前表格内容初始化"已保存基准指纹"——界面刚打开时表格=磁盘配置，不该提醒
 try { $script:SavedConfigFingerprint = Get-ConfigFingerprint -Groups (Get-GroupsFromTable) } catch { $script:SavedConfigFingerprint = "" }
-# V1.0.81.14：全局配置基准指纹一并初始化
+# V1.0.81.19：全局配置基准指纹一并初始化
 try { $script:SavedGlobalFingerprint = Get-GlobalFingerprint -Config (Get-CurrentGlobalConfig) } catch { $script:SavedGlobalFingerprint = "" }
 
 # 保存当前表格 -> config.json
@@ -2317,14 +2432,14 @@ function Export-ConfigFile {
     param([string]$Path)
     $gs = Get-GroupsFromTable
     $appTitleText = if ($script:AppTitle) { $script:AppTitle.Trim() } else { "ProcessMonitor" }
-    # V1.0.81.14：导出文件不携带明文 SMTP 密码/账号
+    # V1.0.81.19：导出文件不携带明文 SMTP 密码/账号
     Save-ConfigGroups -Path $Path -Groups $gs -AppTitle $appTitleText -RedactSecrets
 }
 
 # 从外部 JSON 文件导入监控组到表格（覆盖当前内容）
 function Import-ConfigFile {
     param([string]$Path)
-    # V1.0.81.14：先记住本地密码——脱敏导出的文件密码为空，导入时不该清掉本机已有凭据
+    # V1.0.81.19：先记住本地密码——脱敏导出的文件密码为空，导入时不该清掉本机已有凭据
     $localPwdBeforeImport = ""
     if ($script:EmailConfig -and $script:EmailConfig.ContainsKey('Password')) { $localPwdBeforeImport = [string]$script:EmailConfig.Password }
     # 导入前先重置邮件配置为默认，确保被导入文件未含 Email 块时不会残留上次的配置
@@ -2337,7 +2452,7 @@ function Import-ConfigFile {
     # V1.0.63 同样重置每日报告为默认，避免被导入文件未含 DailyReport 块时残留上次配置
     $script:DailyReport = @{} + $DailyReportDefault
     $loaded = Load-ConfigGroups -Path $Path
-    # V1.0.81.14：导入文件密码为空时保留本地值（脱敏导出可安全回导）
+    # V1.0.81.19：导入文件密码为空时保留本地值（脱敏导出可安全回导）
     if ($script:EmailConfig.ContainsKey('Password')) {
         $script:EmailConfig.Password = Merge-ImportedPassword -ImportedPassword ([string]$script:EmailConfig.Password) -LocalPassword $localPwdBeforeImport
     }
@@ -2377,7 +2492,7 @@ function Import-ConfigFile {
     # 导入后立即写入 config.json，使导入的配置无需再点“保存配置”即可生效（监控主程序从 config.json 读取）。
     # 仅序列化当前表格内容（Groups/AppTitle/Email），自动启动偏好 AutoStartWindow 保留本机本地值。
     try { Save-ConfigGroups -Path $ConfigFile -Groups $loaded -AppTitle $script:AppTitle -IncludeAutoStart } catch { }
-    # V1.0.81.14：导入已落盘，刷新双基准——否则导入后立即退出会误弹"未保存"（上轮 B2 残留）。
+    # V1.0.81.19：导入已落盘，刷新双基准——否则导入后立即退出会误弹"未保存"（上轮 B2 残留）。
     try { $script:SavedConfigFingerprint = Get-ConfigFingerprint -Groups (Get-GroupsFromTable) } catch { }
     try { $script:SavedGlobalFingerprint = Get-GlobalFingerprint -Config (Get-CurrentGlobalConfig) } catch { }
 }
@@ -2492,9 +2607,9 @@ function Save-Current {
     if ($gs.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show("没有任何监控组，未保存。", "提示"); return $false }
     $appTitleText = if ($script:AppTitle) { $script:AppTitle.Trim() } else { "ProcessMonitor" }
     Save-ConfigGroups -Path $ConfigFile -Groups $gs -AppTitle $appTitleText -IncludeAutoStart
-    # V1.0.81.14：保存成功后刷新"已保存配置指纹"，作为关窗未保存提醒的基准
+    # V1.0.81.19：保存成功后刷新"已保存配置指纹"，作为关窗未保存提醒的基准
     $script:SavedConfigFingerprint = Get-ConfigFingerprint -Groups $gs
-    # V1.0.81.14：全局配置基准同步刷新
+    # V1.0.81.19：全局配置基准同步刷新
     try { $script:SavedGlobalFingerprint = Get-GlobalFingerprint -Config (Get-CurrentGlobalConfig) } catch { }
     # -Silent：由「启动」类按钮调用，仅持久化配置，不弹"保存成功"提示（避免点击启动即弹窗）
     if (-not $Silent) { [System.Windows.Forms.MessageBox]::Show("已保存 $($gs.Count) 组到 config/config.json", "保存成功") }
@@ -3565,7 +3680,7 @@ function Show-SettingsDialog {
             $p = Start-Process -FilePath $exe -ArgumentList "-SendDailyReport" -Wait -NoNewWindow -PassThru -RedirectStandardOutput $tmpOut -ErrorAction Stop
             $txt = ""
             if (Test-Path $tmpOut) {
-                # V1.0.81.14：Start-Process -RedirectStandardOutput 抓到的是控制台 OEM 编码（本机 GBK/cp936），
+                # V1.0.81.19：Start-Process -RedirectStandardOutput 抓到的是控制台 OEM 编码（本机 GBK/cp936），
                 # 不是 UTF-8。实测字节 0xc8d5... 用 GBK 解码才是「每日报告...」，用 UTF8 读会得到一串问号。
                 $rawBytes = [System.IO.File]::ReadAllBytes($tmpOut)
                 $gbk = [System.Text.Encoding]::GetEncoding(936)
@@ -3662,7 +3777,7 @@ function Show-SettingsDialog {
         $tmpDaily = & $collectDaily
         foreach ($k in $tmpDaily.Keys) { $script:DailyReport[$k] = $tmpDaily[$k] }
 
-        # V1.0.81.14：465 端口 + 勾选 CSV 附件 → 明确提示附件不会发送（说真话，避免用户以为发了）
+        # V1.0.81.19：465 端口 + 勾选 CSV 附件 → 明确提示附件不会发送（说真话，避免用户以为发了）
         $portValCheck = 0
         try { $portValCheck = [int]$txtPort.Text.Trim() } catch { }
         if (Test-Need465AttachHint -Port $portValCheck -AttachCsv ([bool]$tmpDaily.AttachCsv)) {
@@ -3709,7 +3824,7 @@ function Show-SettingsDialog {
             Remove-OnOffStartTask | Out-Null
         }
 
-        # V1.0.81.14：设置页点「保存」即写盘（此前只改内存变量、不写 config.json，
+        # V1.0.81.19：设置页点「保存」即写盘（此前只改内存变量、不写 config.json，
         # 用户以为保存了、退出时又无提醒 → 全局配置静默丢失）。直接调 Save-ConfigGroups 写盘并刷新双基准，
         # 不经 Save-Current 的组校验/空组阻断/"保存成功"弹窗（那些属于主表「保存配置」按钮的语义）。
         try {
@@ -3791,12 +3906,19 @@ $script:AllowClose = $false
 $form = New-Object System.Windows.Forms.Form
 Set-AppIcon $form
 $form.Text = "ProcessMonitor 配置工具 V$ScriptVersion"
-$form.Size = New-Object System.Drawing.Size(840, 624)   # V1.0.70：600->624，状态栏第2行（已开机）
+$form.Size = New-Object System.Drawing.Size(840, 684)   # V1.0.81.19：624->684，容纳顶部 KPI 卡（状态栏底 620 < 客户区 646）；150% DPI 物理约 1026 < 1040
+$form.AutoScaleMode = [System.Windows.Forms.AutoScaleMode]::Dpi
 $form.StartPosition = "CenterScreen"
-$form.MinimumSize = New-Object System.Drawing.Size(700, 450)
+$form.MinimumSize = New-Object System.Drawing.Size(700, 640)   # V1.0.81.19：最小高度需容纳状态栏底 620，否则被裁
 $form.ControlBox = $true
 $form.MinimizeBox = $true
 $form.MaximizeBox = $true
+# V1.0.81.19 界面专业化：统一全局字体（原先 form.Font 未赋值，默认 8.25pt 渲染中文发虚）
+$form.Font = New-Object System.Drawing.Font("Microsoft YaHei UI", 9)
+# 主题色令牌（WinForms 可落地：控件 Flat 填色 + 1px 边框，不用 WPF 的圆角阴影）
+$script:ThemePrimary = [System.Drawing.Color]::FromArgb(37, 99, 235)
+$script:ThemeDanger  = [System.Drawing.Color]::FromArgb(220, 38, 38)
+$script:ThemeText2   = [System.Drawing.Color]::FromArgb(91, 101, 119)
 
 # 窗口显示后从系统菜单移除「关闭」项，使右上角关闭按钮不可用，同时保留最小化/最大化
 $form.Add_Shown({
@@ -3817,6 +3939,20 @@ $form.Add_Shown({
 # 兜底：拦截 Alt+F4 / 任务栏关闭等其余关闭请求
 $form.Add_FormClosing({
     param($sender, $e)
+    # V1.0.81.19：窗口几何持久化——三条关闭路径都汇入 FormClosing，静默存盘
+    # 🚨 修复 V1.0.81.19 bug：normal 态必须用 Location+Width/Height（当前真实几何）；
+    #    RestoreBounds 在 AutoScaleMode=Dpi 下被拖边框/拉宽后不刷新，会返回过时的初始值(默认840×684@0,0)！
+    #    只有 Maximized/Minimized 态才用 RestoreBounds 取 normal 几何（这时它才可靠）。
+    try {
+        $st = [string]$form.WindowState
+        if ($st -eq "Maximized" -or $st -eq "Minimized") {
+            $rb = $form.RestoreBounds
+            $geoNow = Get-MainWindowGeometryData -X $rb.X -Y $rb.Y -Width $rb.Width -Height $rb.Height -WindowState $st
+        } else {
+            $geoNow = Get-MainWindowGeometryData -X $form.Location.X -Y $form.Location.Y -Width $form.Width -Height $form.Height -WindowState $st
+        }
+        [void](Save-MainWindowGeometry -Path $ConfigFile -Geometry $geoNow)
+    } catch { }
     if (-not $script:AllowClose) {
         $e.Cancel = $true
         [System.Windows.Forms.MessageBox]::Show("本工具用于无人值守监控，请使用右下角「退出」按钮安全退出。", "提示", [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Information) | Out-Null
@@ -3863,6 +3999,11 @@ $dgv.AllowUserToDeleteRows = $false
 $dgv.SelectionMode = "FullRowSelect"
 $dgv.MultiSelect = $true
 $dgv.AutoGenerateColumns = $false
+# V1.0.81.19：主表列自适应填充——原先 18 列合计 1576px 塞进 700px，重启次数等 12 列常年需横滚。
+# 设 Fill 后路径列拉伸吃掉剩余宽度；配合下方列重排，高频列进首屏。
+$dgv.AutoSizeColumnsMode = [System.Windows.Forms.DataGridViewAutoSizeColumnsMode]::Fill
+# V1.0.81.19 方案B：主表锚定四边——窗口拉宽/拉高时表格跟随伸缩，配合 Fill 让路径列吃掉多出宽度。
+$dgv.Anchor = [System.Windows.Forms.AnchorStyles]::Top -bor [System.Windows.Forms.AnchorStyles]::Left -bor [System.Windows.Forms.AnchorStyles]::Right -bor [System.Windows.Forms.AnchorStyles]::Bottom
 
 # 手动创建列，避免 PowerShell 5.1 / ps2exe 下自动生成列的属性访问问题
 # 序号列（最左侧，不绑定 DataTable，仅展示行号，由 CellFormatting 动态填充）
@@ -3874,7 +4015,7 @@ $colEnabled.DefaultCellStyle.NullValue = $false
 $colTitle = New-Object System.Windows.Forms.DataGridViewTextBoxColumn
 $colTitle.Name = "ToolTitle"; $colTitle.DataPropertyName = "ToolTitle"; $colTitle.HeaderText = "标题"; $colTitle.Width = 110
 $colExe = New-Object System.Windows.Forms.DataGridViewTextBoxColumn
-$colExe.Name = "TargetExePath"; $colExe.DataPropertyName = "TargetExePath"; $colExe.HeaderText = "程序路径"; $colExe.Width = 280
+$colExe.Name = "TargetExePath"; $colExe.DataPropertyName = "TargetExePath"; $colExe.HeaderText = "程序路径"; $colExe.Width = 280; $colExe.MinimumWidth = 180
 $colArgs = New-Object System.Windows.Forms.DataGridViewTextBoxColumn
 $colArgs.Name = "Arguments"; $colArgs.DataPropertyName = "Arguments"; $colArgs.HeaderText = "启动参数"; $colArgs.Width = 130
 $colInterval = New-Object System.Windows.Forms.DataGridViewTextBoxColumn
@@ -3921,34 +4062,35 @@ $colDisappearPopup.DefaultCellStyle.NullValue = $false
 #   ① 自动拉起 → 移至「启用」右侧（启动相关开关聚集）；
 #   ② 弹窗提醒 / 消失邮件 / 消失弹窗 → 移至「重启预警」右侧（预警·提醒类聚集；重启预警与其阈值成对保留）。
 # V1.0.72.2：撤销 V1.0.72.1 的主表列序调整（序号还原到最左、启用第二）；「序号」需求实际针对监视器窗口，已在 $script:monitorDt 落地。
+# V1.0.81.19 列序重排：首屏高频列顺序调整为 序号/启用/自动拉起/标题/程序路径/间隔(秒)/重启次数，
+# 即「程序路径」后紧跟「间隔(秒)」再跟「重启次数」。仅改 Add 顺序，DataPropertyName 与保存逻辑完全不变。
 [void]$dgv.Columns.Add($colSeq)              # 序号（最左，动态行号）
 [void]$dgv.Columns.Add($colEnabled)          # 启用
-[void]$dgv.Columns.Add($colAutoStart)        # 自动拉起（V1.0.71.1 右移至启用右侧）
+[void]$dgv.Columns.Add($colAutoStart)        # 自动拉起
 [void]$dgv.Columns.Add($colTitle)            # 名称(标题)
-[void]$dgv.Columns.Add($colExe)
-[void]$dgv.Columns.Add($colInterval)
+[void]$dgv.Columns.Add($colExe)              # 程序路径（Fill 拉伸列）
+[void]$dgv.Columns.Add($colInterval)         # 间隔(秒)
+[void]$dgv.Columns.Add($colCount)            # 重启次数
 [void]$dgv.Columns.Add($colAlert)            # 重启预警
 [void]$dgv.Columns.Add($colThr)              # 预警阈值（与重启预警成对）
-[void]$dgv.Columns.Add($colShowPopup)        # 弹窗提醒（V1.0.71.1 右移至重启预警右侧）
-[void]$dgv.Columns.Add($colDisappearAlert)   # 消失邮件（V1.0.71.1 右移至重启预警右侧）
-[void]$dgv.Columns.Add($colDisappearPopup)   # 消失弹窗（V1.0.71.1 右移至重启预警右侧）
-[void]$dgv.Columns.Add($colMemLimit)
-[void]$dgv.Columns.Add($colMemAction)
-[void]$dgv.Columns.Add($colCount)
-# V1.0.57：将「启动参数 / 进程名匹配 / 隐藏启动 / 定时重启」移至「消失弹窗」之后（仅调整显示顺序，数据绑定不变）
-[void]$dgv.Columns.Add($colArgs)
-[void]$dgv.Columns.Add($colMatch)
-[void]$dgv.Columns.Add($colHidden)
-[void]$dgv.Columns.Add($colSchedRestart)
+[void]$dgv.Columns.Add($colShowPopup)        # 弹窗提醒
+[void]$dgv.Columns.Add($colDisappearAlert)   # 消失邮件
+[void]$dgv.Columns.Add($colDisappearPopup)   # 消失弹窗
+[void]$dgv.Columns.Add($colMemLimit)         # 内存上限(MB)
+[void]$dgv.Columns.Add($colMemAction)        # 超限动作
+[void]$dgv.Columns.Add($colArgs)             # 启动参数
+[void]$dgv.Columns.Add($colMatch)            # 进程名匹配
+[void]$dgv.Columns.Add($colHidden)           # 隐藏启动
+[void]$dgv.Columns.Add($colSchedRestart)     # 定时重启
 
 $dgv.DataSource = $dt
 
-# V1.0.81.14：主表右键菜单——对单个/多个选中任务执行 重启 或 停用；不动右侧按钮区（已排到 y=462）
+# V1.0.81.19：主表右键菜单——对单个/多个选中任务执行 重启 或 停用；不动右侧按钮区（已排到 y=462）
 $script:MenuTaskContext = New-Object System.Windows.Forms.ContextMenuStrip
 $script:MenuRestartTask = $script:MenuTaskContext.Items.Add("重启此任务")
 $script:MenuDisableTask = $script:MenuTaskContext.Items.Add("停用此任务")
 $dgv.ContextMenuStrip = $script:MenuTaskContext
-# V1.0.81.14：右键数据行时先选中该行——避免"已选 A、右键 B、重启/停用却作用于 A"的错行。
+# V1.0.81.19：右键数据行时先选中该行——避免"已选 A、右键 B、重启/停用却作用于 A"的错行。
 # 若右键的行已在多选集合内则保留多选（支持对已选多行批量操作）；否则清掉旧选只选该行。
 $dgv.Add_CellMouseDown({
     param($sender, $e)
@@ -4338,6 +4480,11 @@ function Show-StatisticsWindow {
 
 $btnResetCount = New-Object System.Windows.Forms.Button; $btnResetCount.Text="重置计数"; $btnResetCount.Location=New-Object System.Drawing.Point(724,162); $btnResetCount.Size=New-Object System.Drawing.Size(96,26)
 $btnSave   = New-Object System.Windows.Forms.Button; $btnSave.Text="保存配置";     $btnSave.Location=New-Object System.Drawing.Point(724,192); $btnSave.Size=New-Object System.Drawing.Size(96,26)
+# V1.0.81.19：主按钮填主题蓝（Flat 填色，WinForms 可落地）；保存是最常用主操作
+$btnSave.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+$btnSave.BackColor = $script:ThemePrimary
+$btnSave.ForeColor = [System.Drawing.Color]::White
+$btnSave.FlatAppearance.BorderSize = 0
 # V1.0.64「启动(后台)」按钮：本轮按需求隐藏（Visible=$false），预留后续开启；点击逻辑见下方 $btnLaunchH.Add_Click（仍保留）。
 # 隐藏后其下方按钮整体上移 30px、主窗体高度 630→600，避免顶部留空隙。
 $btnLaunchH = New-Object System.Windows.Forms.Button; $btnLaunchH.Text="启动(后台)"; $btnLaunchH.Location=New-Object System.Drawing.Point(724,222); $btnLaunchH.Size=New-Object System.Drawing.Size(96,26); $btnLaunchH.Visible=$false
@@ -4347,16 +4494,53 @@ $btnImport = New-Object System.Windows.Forms.Button; $btnImport.Text="导入配�
 $btnExport = New-Object System.Windows.Forms.Button; $btnExport.Text="导出配置";    $btnExport.Location=New-Object System.Drawing.Point(724,312); $btnExport.Size=New-Object System.Drawing.Size(96,26)
 $btnStop   = New-Object System.Windows.Forms.Button; $btnStop.Text="停止监控";     $btnStop.Location=New-Object System.Drawing.Point(724,342); $btnStop.Size=New-Object System.Drawing.Size(96,26)
 $btnClose  = New-Object System.Windows.Forms.Button; $btnClose.Text="关闭程序";     $btnClose.Location=New-Object System.Drawing.Point(724,372); $btnClose.Size=New-Object System.Drawing.Size(96,26)
+$btnClose.ForeColor = $script:ThemeDanger
 $btnOpenLogs = New-Object System.Windows.Forms.Button; $btnOpenLogs.Text="打开日志"; $btnOpenLogs.Location=New-Object System.Drawing.Point(724,402); $btnOpenLogs.Size=New-Object System.Drawing.Size(96,26)
 $btnStats  = New-Object System.Windows.Forms.Button; $btnStats.Text="统计信息";     $btnStats.Location=New-Object System.Drawing.Point(724,432); $btnStats.Size=New-Object System.Drawing.Size(96,26)
 $btnExit   = New-Object System.Windows.Forms.Button; $btnExit.Text="退出";         $btnExit.Location=New-Object System.Drawing.Point(724,462); $btnExit.Size=New-Object System.Drawing.Size(96,26)
+# V1.0.81.19：危险操作（退出/关闭程序）标红，与主操作区分
+$btnExit.ForeColor = $script:ThemeDanger
 # V1.0.64「重启(后台)」按钮：本轮按需求隐藏（Visible=$false），预留后续开启；点击复用 Restart-Monitor -Mode Hidden
 $btnRestartH = New-Object System.Windows.Forms.Button; $btnRestartH.Text="重启(后台)"; $btnRestartH.Location=New-Object System.Drawing.Point(724,492); $btnRestartH.Size=New-Object System.Drawing.Size(96,26); $btnRestartH.Visible=$false
+
+# V1.0.81.19 顶部运行概览卡：利用表格下方原空白区（表格底 474，开关原 494），
+# 4 张只读 Label 显示"启用/总数、今日重启、运行中目标、状态"，数据复用 Update-StatusBar 已算好的值，零新增枚举。
+$script:kpiLabels = @()
+$kpiDefs = @(
+    @{ Name="kpiGroups";  X=12;  Label="启用 / 总组数" },
+    @{ Name="kpiRestarts"; X=172; Label="今日重启" },
+    @{ Name="kpiRunning";  X=332; Label="运行中目标" },
+    @{ Name="kpiStatus";   X=492; Label="状态" }
+)
+foreach ($kd in $kpiDefs) {
+    $card = New-Object System.Windows.Forms.Panel
+    $card.Location = New-Object System.Drawing.Point($kd.X, 482)
+    $card.Size = New-Object System.Drawing.Size(150, 66)
+    $card.BackColor = [System.Drawing.Color]::FromArgb(248, 250, 252)
+    $cap = New-Object System.Windows.Forms.Label
+    $cap.Location = New-Object System.Drawing.Point(8, 6)
+    $cap.Size = New-Object System.Drawing.Size(134, 18)
+    $cap.Text = $kd.Label
+    $cap.ForeColor = $script:ThemeText2
+    $cap.Font = New-Object System.Drawing.Font("Microsoft YaHei UI", 8)
+    $val = New-Object System.Windows.Forms.Label
+    $val.Location = New-Object System.Drawing.Point(8, 26)
+    $val.Size = New-Object System.Drawing.Size(134, 32)
+    $val.Text = "—"
+    $val.Font = New-Object System.Drawing.Font("Microsoft YaHei UI", 15, [System.Drawing.FontStyle]::Bold)
+    $val.Tag = $kd.Name
+    $card.Controls.Add($cap); $card.Controls.Add($val)
+    $script:kpiLabels += $card
+    # 同时把 Panel 与值 Label 设为脚本作用域变量：Controls.AddRange 用 $script:kpiXXX，
+    # Update-StatusBar 用 $script:lblkpiXXX。两者缺一 KPI 卡就不显示。
+    Set-Variable -Name $kd.Name -Value $card -Scope Script
+    Set-Variable -Name ("lbl" + $kd.Name) -Value $val -Scope Script
+}
 
 # 「自动执行启动(窗口)」开关：勾选并保存后，下次打开本工具会自动执行「启动(窗口)」
 $chkAutoStart = New-Object System.Windows.Forms.CheckBox
 $chkAutoStart.Text = "自动执行启动(窗口)"
-$chkAutoStart.Location = New-Object System.Drawing.Point(12, 494)
+$chkAutoStart.Location = New-Object System.Drawing.Point(12, 556)
 $chkAutoStart.Size = New-Object System.Drawing.Size(220, 20)
 $chkAutoStart.Checked = $script:AutoStartWindow
 $chkAutoStart.Add_CheckedChanged({
@@ -4369,7 +4553,7 @@ $chkAutoStart.Add_CheckedChanged({
 # 取消则保留孤儿（调试用）。外部进程（AutoStart=false）无论是否勾选都不终止。
 $chkStopOwned = New-Object System.Windows.Forms.CheckBox
 $chkStopOwned.Text = "退出时清理自有进程"
-$chkStopOwned.Location = New-Object System.Drawing.Point(240, 494)
+$chkStopOwned.Location = New-Object System.Drawing.Point(240, 556)
 $chkStopOwned.Size = New-Object System.Drawing.Size(220, 20)
 $chkStopOwned.Checked = $script:StopOwnedOnExit
 $chkStopOwned.Add_CheckedChanged({
@@ -4380,24 +4564,55 @@ $chkStopOwned.Add_CheckedChanged({
 
 # 底部状态栏：监控状态指示灯 + 文本（监控状态/已运行/进程数/内存），由 timerStatus 每秒刷新
 $picStatus = New-Object System.Windows.Forms.Label
-$picStatus.Location = New-Object System.Drawing.Point(12, 520)
+$picStatus.Location = New-Object System.Drawing.Point(12, 582)
 $picStatus.Size = New-Object System.Drawing.Size(14, 14)
 $picStatus.BackColor = [System.Drawing.Color]::Gray
 $picStatus.BorderStyle = [System.Windows.Forms.BorderStyle]::FixedSingle
 
 $lblMonitorStatus = New-Object System.Windows.Forms.Label
-$lblMonitorStatus.Location = New-Object System.Drawing.Point(32, 518)
+$lblMonitorStatus.Location = New-Object System.Drawing.Point(32, 580)
 $lblMonitorStatus.Size = New-Object System.Drawing.Size(640, 20)
 $lblMonitorStatus.Text = "监控状态：未运行"
 
 # V1.0.70 状态栏第 2 行：系统已开机时长 + 最近开机时间点（文本由 Update-StatusBar 刷新）
 $lblSysUptime = New-Object System.Windows.Forms.Label
-$lblSysUptime.Location = New-Object System.Drawing.Point(32, 540)
+$lblSysUptime.Location = New-Object System.Drawing.Point(32, 600)
 $lblSysUptime.Size = New-Object System.Drawing.Size(640, 20)
 $lblSysUptime.ForeColor = [System.Drawing.Color]::DimGray
 $lblSysUptime.Text = "已开机："
 
-$form.Controls.AddRange(@($picAvatar, $lblAppTitle, $lblAppTitleValue, $dgv, $btnHelp, $btnBrowse, $btnAdd, $btnSettings, $btnDel, $btnUp, $btnDown, $btnResetCount, $btnSave, $btnImport, $btnExport, $btnLaunchH, $btnLaunchC, $btnRestartC, $btnStop, $btnClose, $btnMonitor, $btnOpenLogs, $btnStats, $btnExit, $btnRestartH, $chkAutoStart, $chkStopOwned, $picStatus, $lblMonitorStatus, $lblSysUptime))
+$form.Controls.AddRange(@($script:kpiGroups, $script:kpiRestarts, $script:kpiRunning, $script:kpiStatus) + @($picAvatar, $lblAppTitle, $lblAppTitleValue, $dgv, $btnHelp, $btnBrowse, $btnAdd, $btnSettings, $btnDel, $btnUp, $btnDown, $btnResetCount, $btnSave, $btnImport, $btnExport, $btnLaunchH, $btnLaunchC, $btnRestartC, $btnStop, $btnClose, $btnMonitor, $btnOpenLogs, $btnStats, $btnExit, $btnRestartH, $chkAutoStart, $chkStopOwned, $picStatus, $lblMonitorStatus, $lblSysUptime))
+
+# ============ V1.0.81.19 方案B：主界面控件锚定（窗口缩放自适应）============
+# 背景：主界面原有 0 处 Anchor，所有控件绝对坐标——窗口拉宽后右侧空出约 640px。
+# 原则：右侧按钮锚 Top+Right、顶部按钮锚 Top+Right、状态栏锚 Bottom+Left+Right、指示灯/开关锚 Bottom+Left。
+# ⚠️ 重名变量说明：btnExport/btnClose 在统计窗口(4164-4166)也定义过，但主界面定义在后(4389/4391)，
+#    此处变量指向的是主界面实例；统计窗按钮在弹窗函数内另行局部定义，不受此处影响。
+$anchorTopRight = [System.Windows.Forms.AnchorStyles]::Top -bor [System.Windows.Forms.AnchorStyles]::Right
+$anchorBottomLeftRight = [System.Windows.Forms.AnchorStyles]::Bottom -bor [System.Windows.Forms.AnchorStyles]::Left -bor [System.Windows.Forms.AnchorStyles]::Right
+$anchorBottomLeft = [System.Windows.Forms.AnchorStyles]::Bottom -bor [System.Windows.Forms.AnchorStyles]::Left
+$anchorTopLeft = [System.Windows.Forms.AnchorStyles]::Top -bor [System.Windows.Forms.AnchorStyles]::Left
+
+# 右侧按钮栏（18 个，含 2 个隐藏按钮）——锚右上，始终贴窗口右侧
+$rightButtons = @($btnSettings, $btnHelp, $btnDel, $btnUp, $btnDown, $btnResetCount, $btnSave, $btnLaunchH, $btnLaunchC, $btnRestartC, $btnImport, $btnExport, $btnStop, $btnClose, $btnOpenLogs, $btnStats, $btnExit, $btnRestartH)
+foreach ($b in $rightButtons) { if ($b) { $b.Anchor = $anchorTopRight } }
+
+# 顶部按钮（浏览/添加/监视器）——锚右上，跟随窗口右移
+foreach ($b in @($btnBrowse, $btnAdd, $btnMonitor)) { if ($b) { $b.Anchor = $anchorTopRight } }
+
+# 底部状态栏文字区——锚底+左右，跟随窗口变宽
+foreach ($l in @($lblMonitorStatus, $lblSysUptime)) { if ($l) { $l.Anchor = $anchorBottomLeftRight } }
+
+# 指示灯与两个开关——锚底左，缩窗时贴在状态栏上方
+foreach ($c in @($picStatus, $chkAutoStart, $chkStopOwned)) { if ($c) { $c.Anchor = $anchorBottomLeft } }
+
+# KPI 卡：方案B采用"简单法"——第1张锚左上、第4张锚右上，中间两张保持原位（不做 TableLayoutPanel 等分）。
+# 拉宽时首末两张贴边、中间可能留缝，可接受；要等分再升级方案C。
+if ($script:kpiGroups)  { $script:kpiGroups.Anchor = $anchorTopLeft }
+if ($script:kpiStatus)   { $script:kpiStatus.Anchor = $anchorTopRight }
+
+# 应用标题与 logo——保持左上（默认锚左上，无需显式设置）
+# ============================================================================
 
 # 脚本作用域引用，供状态刷新函数 Update-StatusBar 使用
 $script:lblMonitorStatus = $lblMonitorStatus
@@ -4451,7 +4666,7 @@ $btnDel.Add_Click({
     $idxs = @($dgv.SelectedRows | ForEach-Object { $_.Index } | Sort-Object -Descending)
     foreach ($ix in $idxs) { $dt.Rows.RemoveAt($ix) }
 })
-# V1.0.81.14：右键「重启此任务」——关掉该组已拉起进程，再按当前界面配置单独拉起并写 launched.json。
+# V1.0.81.19：右键「重启此任务」——关掉该组已拉起进程，再按当前界面配置单独拉起并写 launched.json。
 # 关键：只动选中组；按 AutoStart + launched PID 过滤，保留手动实例；不重启监控进程、不影响其它组。
 $script:MenuRestartTask.Add_Click({
     if ($dgv.SelectedRows.Count -eq 0) {
@@ -4468,7 +4683,7 @@ $script:MenuRestartTask.Add_Click({
     $ans = [System.Windows.Forms.MessageBox]::Show($prompt, "重启此任务", [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Question)
     if ($ans -ne [System.Windows.Forms.DialogResult]::Yes) { return }
 
-    # V1.0.81.14：置抑制标志——在关进程前让 PM 让位，避免其把主动关闭误判为崩溃重启。
+    # V1.0.81.19：置抑制标志——在关进程前让 PM 让位，避免其把主动关闭误判为崩溃重启。
     $suppressKeys = @($targets | ForEach-Object { Get-LaunchedStateKey -Group $_ } | Where-Object { $_ })
     Set-GroupRestartSuppress -Keys $suppressKeys -TtlSeconds 30
     # launched 权威 PID 表
@@ -4513,7 +4728,7 @@ $script:MenuRestartTask.Add_Click({
     [System.Windows.Forms.MessageBox]::Show("已重启 $restarted 个任务（关闭 $killed 个旧进程）。`n`n其它任务与监控进程不受影响。", "重启完成")
 })
 
-# V1.0.81.14：右键「停用此任务」——关掉该组已拉起进程，把 Enabled 置 false 并保存配置。
+# V1.0.81.19：右键「停用此任务」——关掉该组已拉起进程，把 Enabled 置 false 并保存配置。
 $script:MenuDisableTask.Add_Click({
     if ($dgv.SelectedRows.Count -eq 0) {
         [System.Windows.Forms.MessageBox]::Show("请先选中一行。", "停用此任务", [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Information)
@@ -4697,7 +4912,7 @@ $btnRestartH.Add_Click({
     Restart-Monitor -Mode Hidden | Out-Null
 })
 $btnExit.Add_Click({
-    # V1.0.81.14：未保存关窗提醒——只在确实有改动时才追加提示，不改原有退出确认流程
+    # V1.0.81.19：未保存关窗提醒——只在确实有改动时才追加提示，不改原有退出确认流程
     try {
         $curFp = Get-ConfigFingerprint -Groups (Get-GroupsFromTable)
         $curGlobalFp = Get-GlobalFingerprint -Config (Get-CurrentGlobalConfig)
@@ -4737,7 +4952,7 @@ $btnStop.Add_Click({
     [System.Windows.Forms.MessageBox]::Show("已发送停止信号，监控进程将退出（已启动的程序不会被关闭）。`n停止文件：$stopFile", "停止监控")
 })
 $btnClose.Add_Click({
-    # V1.0.81.14：未保存关窗提醒（与「退出」同口径）
+    # V1.0.81.19：未保存关窗提醒（与「退出」同口径）
     try {
         $curFp2 = Get-ConfigFingerprint -Groups (Get-GroupsFromTable)
         $curGlobalFp2 = Get-GlobalFingerprint -Config (Get-CurrentGlobalConfig)
@@ -4755,6 +4970,21 @@ $btnClose.Add_Click({
     $script:AllowClose = $true
     $form.Close()
 })
+
+# V1.0.81.19：窗口几何启动恢复——读回上次尺寸/位置；越屏(拔显示器)则保留尺寸但居中
+try {
+    $savedGeo = Load-MainWindowGeometry -Path $ConfigFile
+    if ($null -ne $savedGeo) {
+        $screenRects = @([System.Windows.Forms.Screen]::AllScreens | ForEach-Object { $_.WorkingArea })
+        $onScreen = Test-GeometryOnScreen -X $savedGeo.X -Y $savedGeo.Y -Width $savedGeo.Width -Height $savedGeo.Height -ScreenRects $screenRects
+        $form.Size = New-Object System.Drawing.Size([int]$savedGeo.Width, [int]$savedGeo.Height)
+        if ($onScreen) {
+            $form.StartPosition = "Manual"
+            $form.Location = New-Object System.Drawing.Point([int]$savedGeo.X, [int]$savedGeo.Y)
+        }
+        if ($savedGeo.WindowState -eq "Maximized") { $form.WindowState = [System.Windows.Forms.FormWindowState]::Maximized }
+    }
+} catch { }
 
 [void]$form.ShowDialog()
 

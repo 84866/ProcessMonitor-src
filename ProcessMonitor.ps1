@@ -93,7 +93,7 @@ param(
     [switch] $SendDailyReport
 )
 
-$ScriptVersion = "1.0.81.14"
+$ScriptVersion = "1.0.81.19"
 
 # 定时重启维护窗口守卫：置位期间看门狗跳过检测，避免把主动停止的目标误判为崩溃重启
 $Script:ScheduledRestarting = $false
@@ -331,7 +331,7 @@ function Save-State {
     }
 }
 
-# V1.0.81.14 豁免快照恢复：把标记里的计数快照合并进当前状态字典（纯函数，供 -SelfTest）。
+# V1.0.81.19 豁免快照恢复：把标记里的计数快照合并进当前状态字典（纯函数，供 -SelfTest）。
 # 快照是 {组键:次数}，只覆盖快照里出现且当前状态也存在的键；其它键保持原值。
 function Restore-CountsFromSnapshot {
     param([hashtable]$State, $Snapshot)
@@ -343,7 +343,7 @@ function Restore-CountsFromSnapshot {
     return $State
 }
 
-# V1.0.81.14 停用组日志降噪：判定某组的"已停用"日志是否该写（纯函数，供 -SelfTest）
+# V1.0.81.19 停用组日志降噪：判定某组的"已停用"日志是否该写（纯函数，供 -SelfTest）
 # 规则：首次(状态里无该key)→写；距上次写入 >= 间隔秒→写(心跳)；否则不写。状态由调用方在写后更新。
 function Test-DisabledLogDue {
     param([string]$Key, [long]$NowSec, [hashtable]$State, [int]$IntervalSec)
@@ -353,7 +353,7 @@ function Test-DisabledLogDue {
     return (($NowSec - $last) -ge $IntervalSec)
 }
 
-# V1.0.81.14 告警与计数解耦：时间窗内重启次数判定（纯函数，供 -SelfTest）
+# V1.0.81.19 告警与计数解耦：时间窗内重启次数判定（纯函数，供 -SelfTest）
 # 输入某组的历史重启时间戳（Unix秒，含本次）、当前秒、窗口秒、阈值、预警开关；
 # 剔除窗口外的旧戳后，窗内次数 >= 阈值 且开了预警才告警。计数显示仍用会话累计(NewCount)，与此无关。
 function Get-WindowAlertDecision {
@@ -370,7 +370,7 @@ function Get-WindowAlertDecision {
     return [PSCustomObject]@{ InWindowCount = $inWindow; Alert = $alert; Kept = $kept }
 }
 
-# V1.0.81.14 会话级计数：把状态字典所有组计数清零（返回新字典，不改动入参；纯函数供 -SelfTest）
+# V1.0.81.19 会话级计数：把状态字典所有组计数清零（返回新字典，不改动入参；纯函数供 -SelfTest）
 function Reset-CountsToZero {
     param([hashtable]$State)
     $out = @{}
@@ -379,7 +379,7 @@ function Reset-CountsToZero {
     return $out
 }
 
-# V1.0.81.14 重启豁免：判断一次性豁免标记是否仍有效（纯函数，供 -SelfTest）。
+# V1.0.81.19 重启豁免：判断一次性豁免标记是否仍有效（纯函数，供 -SelfTest）。
 # 标记内容=Unix秒过期时间；now < expires 才有效，避免残留标记误伤下次真崩溃。
 function Test-RestartExempt {
     param([long]$ExpiresAt, [long]$NowSec)
@@ -754,7 +754,7 @@ if ($Groups.Count -eq 1 -and $Groups[0].LogFile) {
 
 # 加载/初始化每组重启次数状态
 $RestartCounts = Load-State -Groups $Groups
-# V1.0.81.14 会话级计数：计数生命周期=本程序一次运行会话。
+# V1.0.81.19 会话级计数：计数生命周期=本程序一次运行会话。
 # 默认每次启动清零；仅当 GUI「重启(窗口)/(后台)」写的一次性豁免标记有效时保留旧计数。
 $exemptPath = Join-Path $ConfigDir "monitor.restart-exempt.json"
 $exemptOk = $false
@@ -769,7 +769,7 @@ if (Test-Path -LiteralPath $exemptPath) {
     try { Remove-Item -LiteralPath $exemptPath -Force -ErrorAction Stop } catch { }
 }
 if ($exemptOk) {
-    # V1.0.81.14：从标记里的计数快照恢复（比单纯保留 state.json 旧值更可靠——
+    # V1.0.81.19：从标记里的计数快照恢复（比单纯保留 state.json 旧值更可靠——
     # 即使 PM 退出过程中 state.json 被干扰，快照也能保证重启后计数准确）。
     try {
         if ($exemptObj.PSObject.Properties['Counts']) {
@@ -786,10 +786,10 @@ if ($exemptOk) {
 # 会话内"是否曾观测到目标运行"标记：用于区分"首次启动"与"真实重启"。
 # 仅存在于本次监控进程会话中，不持久化——每次启动监控都重新开始判定。
 $WasRunning = @{}
-# V1.0.81.14 告警时间窗：每组最近重启时间戳列表（Unix秒），仅会话内、不持久化。
+# V1.0.81.19 告警时间窗：每组最近重启时间戳列表（Unix秒），仅会话内、不持久化。
 # 用于"窗口内次数>=阈值"告警判定，与会话累计计数(RestartCounts)解耦。
 $RestartWindow = @{}
-# V1.0.81.14 停用组日志降噪：每组上次写"已停用"日志的时间戳（Unix秒），仅会话内、不持久化。
+# V1.0.81.19 停用组日志降噪：每组上次写"已停用"日志的时间戳（Unix秒），仅会话内、不持久化。
 $DisabledLogState = @{}
 # V1.0.55 仅监控组"进程消失预警"会话内去重标记：触发一次后置 true，进程恢复运行后重置为 false（避免每 tick 重复邮件轰炸）
 $DisappearAlerted = @{}
@@ -993,7 +993,7 @@ function Get-DisappearDecision {
     }
 }
 
-# V1.0.81.14 单任务重启竞态消除：GUI 重启某组前写抑制标志（组键 -> 过期 Unix 秒），
+# V1.0.81.19 单任务重启竞态消除：GUI 重启某组前写抑制标志（组键 -> 过期 Unix 秒），
 # PM 巡检时若该组处于抑制期则跳过本轮，避免把 GUI 主动关闭误判为崩溃重启（双拉起+计数+告警）。
 # 标志文件与 launched 同目录，30 秒自动过期，防 GUI 崩溃遗留永久抑制。
 function Test-GroupRestartSuppressed {
@@ -1038,7 +1038,7 @@ function Invoke-CheckOnce {
 
     # 停用组（Enabled 不为 true）直接跳过：不检测、不启动、不重启，便于临时关闭某组做测试
     if ($Group.Enabled -ne $true) {
-        # V1.0.81.14 日志降噪：首次停用写一次 + 每 1 小时心跳一次，避免每 tick 刷屏（原行为占日志 88%）
+        # V1.0.81.19 日志降噪：首次停用写一次 + 每 1 小时心跳一次，避免每 tick 刷屏（原行为占日志 88%）
         $nowSecD = [long][double]::Parse((Get-Date -UFormat %s))
         if (Test-DisabledLogDue -Key $key -NowSec $nowSecD -State $DisabledLogState -IntervalSec 3600) {
             Write-Log $title "该组已停用（Enabled 不为 true），跳过本次检测与管理。" $Group.LogFile
@@ -1047,7 +1047,7 @@ function Invoke-CheckOnce {
         return $false
     }
 
-    # V1.0.81.14：该组正处于 GUI 单任务重启抑制期 → 跳过本轮，不拉起/不计数/不发告警。
+    # V1.0.81.19：该组正处于 GUI 单任务重启抑制期 → 跳过本轮，不拉起/不计数/不发告警。
     # 抑制标志 30 秒自动过期；顺手清理已过期项，避免 GUI 崩溃遗留永久抑制。
     $suppressFile = Join-Path $ConfigDir "monitor.suppress.json"
     $nowSec = [int][double]::Parse((Get-Date -UFormat %s))
@@ -1209,7 +1209,7 @@ function Invoke-CheckOnce {
             $RestartCounts[$key] = $decision.NewCount
             Save-State -State $RestartCounts
             Add-LaunchedPid -Key $launchedKey -ProcessId $p.Id
-            # V1.0.81.14：告警改用时间窗内次数判定（计数显示仍为会话累计 NewCount）
+            # V1.0.81.19：告警改用时间窗内次数判定（计数显示仍为会话累计 NewCount）
             if (-not $RestartWindow.ContainsKey($key)) { $RestartWindow[$key] = @() }
             $nowSecR = [long][double]::Parse((Get-Date -UFormat %s))
             $winTs = @($RestartWindow[$key]) + @($nowSecR)
@@ -1309,7 +1309,7 @@ function Prune-LaunchedPids {
     return $result
 }
 
-# V1.0.81.14 并发加固：launched.json 跨进程独占锁（GUI 与 PM 同锁名，基于程序目录哈希）。
+# V1.0.81.19 并发加固：launched.json 跨进程独占锁（GUI 与 PM 同锁名，基于程序目录哈希）。
 # 两侧所有"读全文→改→写回"都必须在锁内，并写 .tmp 再原子替换，杜绝并发覆盖丢 PID。
 function Get-LaunchedLockName {
     $h = [System.IO.Path]::GetFullPath($BaseDir).ToLowerInvariant().GetHashCode()
@@ -1517,7 +1517,7 @@ function Stop-OwnedTargetsOnExit {
     }
 }
 
-# V1.0.81.14 单组停用即时生效：把配置里的 Enabled 同步到运行中的组对象（纯函数，供 -SelfTest 断言）。
+# V1.0.81.19 单组停用即时生效：把配置里的 Enabled 同步到运行中的组对象（纯函数，供 -SelfTest 断言）。
 # PowerShell 坑：[bool]'False' = $true，故先做字符串归一化再转 bool；缺省（字段缺失/Values为null）不改原值。
 function Sync-GroupEnabled {
     param($Group, $Value)
@@ -1605,7 +1605,7 @@ function Reload-ScheduleConfig {
                 }
                 if ($null -eq $targetGroup -and $gi -lt $Groups.Count) { $targetGroup = $Groups[$gi] }
                 if ($null -eq $targetGroup) { continue }
-                # V1.0.81.14：同步 Enabled——GUI 单组停用后保存配置，运行中的监控下一 tick 即停管该组，
+                # V1.0.81.19：同步 Enabled——GUI 单组停用后保存配置，运行中的监控下一 tick 即停管该组，
                 # 无需重启监控进程。缺省视为 true，与启动载入逻辑一致；仅字段存在时才覆盖。
                 if ($rg.PSObject.Properties['Enabled']) { Sync-GroupEnabled -Group $targetGroup -Value $rg.Enabled }
                 if (-not ($rg.PSObject.Properties['FileWatchEnabled'] -or $rg.PSObject.Properties['FileWatchPath'] -or $rg.PSObject.Properties['FileWatchPaths'])) { continue }
@@ -2720,7 +2720,7 @@ function Format-UptimeSpan {
 }
 
 # V1.0.70 系统最近开机时间（每日报告等低频场景直接查询；GUI 侧另有 5 分钟缓存版本）
-# V1.0.81.14 开机时间时区修复：WMI Win32_OperatingSystem.LastBootUpTime 是 UTC 墙钟时间，
+# V1.0.81.19 开机时间时区修复：WMI Win32_OperatingSystem.LastBootUpTime 是 UTC 墙钟时间，
 # 但 Get-CimInstance/[DateTime] 解析后 Kind=Unspecified(或 Local)，直接 ToString 会比本地少 8 小时（UTC+8）。
 # 显式指定为 UTC 再转本地。注意：不能用 ManagementDateTimeConverter.ToDateTime——Get-CimInstance 返回的
 # LastBootUpTime 已是 DateTime 对象，转字符串再喂 converter 会得到错误值（实测差千万小时）。
@@ -2738,7 +2738,7 @@ function Convert-WmiUtcToLocal {
 function Get-SystemLastBootTime {
     try {
         $os = Get-CimInstance -ClassName Win32_OperatingSystem -Property LastBootUpTime -ErrorAction Stop
-        # V1.0.81.14：显式按 UTC 转本地，修复邮件里"系统已开机"时间点差 8 小时
+        # V1.0.81.19：显式按 UTC 转本地，修复邮件里"系统已开机"时间点差 8 小时
         if ($os -and $os.LastBootUpTime) { return Convert-WmiUtcToLocal -Value $os.LastBootUpTime }
     } catch { }
     return $null
@@ -2845,7 +2845,7 @@ function Export-DailyReportCsv {
     } catch { return $null }
 }
 
-# V1.0.81.14：日报"附件结果"日志片段。465 手写 SMTP 分支不支持附件，
+# V1.0.81.19：日报"附件结果"日志片段。465 手写 SMTP 分支不支持附件，
 # 必须说真话——此前无条件写 "附件:xxx" 会让用户以为附件已发（实际静默丢失）。纯函数供 -SelfTest 断言。
 function Get-DailyAttachLogNote {
     param([int]$Port, [bool]$HasAttachment)
@@ -3179,7 +3179,7 @@ if ($SendDailyReport) {
 # ----------------------------- 无界面自检（-SelfTest） -----------------------------
 if ($SelfTest) {
     $ok = $true
-    # V1.0.81.14：抑制标志判定 / 附件日志片段（465 说真话）/ 锁名一致性
+    # V1.0.81.19：抑制标志判定 / 附件日志片段（465 说真话）/ 锁名一致性
     try {
         $sf = Join-Path $BaseDir "__selftest_suppress.json"
         $nowSec = [int][double]::Parse((Get-Date -UFormat %s))
@@ -3508,13 +3508,13 @@ if ($SelfTest) {
         if (-not (Test-IsOwnLogFile -Path (Join-Path $BaseDir "logs\monitor.log"))) { $ok=$false; $notes += "selflog_legacy_not_detected" }
         if (Test-IsOwnLogFile -Path $bizFile) { $ok=$false; $notes += "selflog_biz_false_positive" }
         if (-not (Get-Command Reload-ScheduleConfig -ErrorAction SilentlyContinue)) { $ok=$false; $notes += "reload_missing" }
-        # V1.0.81.14：单组停用即时生效——Enabled 同步纯函数（bool/字符串/缺省三态）
+        # V1.0.81.19：单组停用即时生效——Enabled 同步纯函数（bool/字符串/缺省三态）
         $syncGroup = @{ Enabled = $true }
         Sync-GroupEnabled -Group $syncGroup -Value 'False'; $sf1 = ($syncGroup.Enabled -eq $false)
         Sync-GroupEnabled -Group $syncGroup -Value $true;  $sf2 = ($syncGroup.Enabled -eq $true)
         $syncGroup2 = @{ Enabled = $false }; Sync-GroupEnabled -Group $syncGroup2 -Value $null; $sf3 = ($syncGroup2.Enabled -eq $false)
         if (-not ($sf1 -and $sf2 -and $sf3)) { $ok=$false; $notes += "sync_enabled" }
-        # V1.0.81.14：时间窗告警判定（窗内次数 vs 累计解耦；过期戳剔除、阈值、开关三态）
+        # V1.0.81.19：时间窗告警判定（窗内次数 vs 累计解耦；过期戳剔除、阈值、开关三态）
         $wNow = [long][double]::Parse((Get-Date -UFormat %s))
         $wM900 = $wNow - 900; $wM590 = $wNow - 590; $wM800 = $wNow - 800
         $wA = Get-WindowAlertDecision -Timestamps @($wNow) -NowSec $wNow -WindowSec 600 -Threshold 1 -AlertOnRestart $true
@@ -3523,14 +3523,14 @@ if ($SelfTest) {
         $wD = Get-WindowAlertDecision -Timestamps @($wNow) -NowSec $wNow -WindowSec 600 -Threshold 1 -AlertOnRestart $false
         # A: 窗内1次>=阈值1且开→告警；B: 剔除900秒旧戳后窗内2次>=阈值2→告警；C: 全过期→窗内0不告警；D: 开关关→不告警
         if (-not ($wA.Alert -and $wB.Alert -and $wB.InWindowCount -eq 2 -and (-not $wC.Alert) -and $wC.InWindowCount -eq 0 -and (-not $wD.Alert))) { $ok=$false; $notes += "window_alert" }
-        # V1.0.81.14：停用组日志降噪（首次写+间隔心跳+未到间隔不写）
+        # V1.0.81.19：停用组日志降噪（首次写+间隔心跳+未到间隔不写）
         $dlState = @{}
         $dl1 = Test-DisabledLogDue -Key 'g1' -NowSec 1000 -State $dlState -IntervalSec 3600
         $dlState['g1'] = 1000
         $dl2 = Test-DisabledLogDue -Key 'g1' -NowSec 2000 -State $dlState -IntervalSec 3600
         $dl3 = Test-DisabledLogDue -Key 'g1' -NowSec 4600 -State $dlState -IntervalSec 3600
         if (-not ($dl1 -and (-not $dl2) -and $dl3)) { $ok=$false; $notes += "disabled_log_noise" }
-        # V1.0.81.14：豁免快照恢复（只覆盖快照中存在的键，其它键保持）
+        # V1.0.81.19：豁免快照恢复（只覆盖快照中存在的键，其它键保持）
         $rsState = @{ "0"=0; "1"=0; "2"=0 }
         $rsSnap = [PSCustomObject]@{ "0"=7; "2"=3 }
         $rsOut = Restore-CountsFromSnapshot -State $rsState -Snapshot $rsSnap
@@ -3538,7 +3538,7 @@ if ($SelfTest) {
         $rsNull = Restore-CountsFromSnapshot -State (@{ "0"=5 }) -Snapshot $null
         $rs2 = ($rsNull["0"] -eq 5)
         if (-not ($rs1 -and $rs2)) { $ok=$false; $notes += "exempt_snapshot" }
-        # V1.0.81.14：会话级计数清零 + 重启豁免（纯函数；清零不改入参 + 豁免有效期三态）
+        # V1.0.81.19：会话级计数清零 + 重启豁免（纯函数；清零不改入参 + 豁免有效期三态）
         $rcState = @{ "0"=5; "1"=9 }
         $rcZero = Reset-CountsToZero -State $rcState
         $rc1 = ($rcZero["0"] -eq 0 -and $rcZero["1"] -eq 0 -and $rcState["0"] -eq 5)
@@ -3547,7 +3547,7 @@ if ($SelfTest) {
         $rc4 = (-not (Test-RestartExempt -ExpiresAt 0 -NowSec 50))
         if (-not ($rc1 -and $rc2 -and $rc3 -and $rc4)) { $ok=$false; $notes += "session_count" }
         if (-not (Get-Command Normalize-FileWatchCfg -ErrorAction SilentlyContinue)) { $ok=$false; $notes += "normalize_fw_missing" }
-        # V1.0.81.14：WMI UTC 转本地（用固定时间验证转换语义，Machine 时区为 UTC+8）
+        # V1.0.81.19：WMI UTC 转本地（用固定时间验证转换语义，Machine 时区为 UTC+8）
         $utcProbe = [DateTime]::SpecifyKind([DateTime]"2026-12-08 16:45:49", [DateTimeKind]::Utc)
         $locProbe = Convert-WmiUtcToLocal -Value $utcProbe
         $tzOk = ($locProbe -ne $null) -and ($locProbe.Hour -eq (($utcProbe.Hour + [TimeZoneInfo]::Local.BaseUtcOffset.Hours + 24) % 24))
